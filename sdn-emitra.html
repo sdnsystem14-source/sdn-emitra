@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDN E-MITRA KHEMANA</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    :root { --neon: #0ea5e9; --dark: #070b14; --card: #111827; }
+    body { background: var(--dark); color: white; font-family: 'Segoe UI', sans-serif; overflow-x: hidden; }
+    .bg-animate { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at center, #1e293b 0%, #070b14 100%); z-index: -1; }
+    .glass { background: rgba(17, 24, 39, 0.95); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.1); }
+    .neon-text { text-shadow: 0 0 10px var(--neon); color: var(--neon); }
+    .btn-neon { border: 1px solid var(--neon); transition: 0.3s; }
+    .btn-neon:hover { background: var(--neon); color: black; box-shadow: 0 0 20px var(--neon); }
+    .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="bg-animate"></div>
+
+<div id="loginView" class="flex flex-col items-center justify-center min-h-screen p-6">
+    <div class="glass p-8 rounded-2xl w-full max-w-sm text-center border-t-4 border-sky-500">
+        <h1 class="text-3xl font-bold neon-text mb-1 uppercase">SDN E-MITRA</h1>
+        <p class="text-xs text-gray-400 mb-6 tracking-widest uppercase font-bold">KHEMANA</p>
+        <input id="u_name" type="text" placeholder="User ID (1234)" class="w-full p-3 mb-3 rounded bg-gray-900 border border-gray-700 outline-none focus:border-sky-500 text-white">
+        <input id="p_word" type="password" placeholder="Password (1234)" class="w-full p-3 mb-4 rounded bg-gray-900 border border-gray-700 outline-none focus:border-sky-500 text-white">
+        <button onclick="login()" class="w-full btn-neon p-3 rounded-lg font-bold uppercase">Enter System</button>
+        <div class="mt-8 pt-4 border-t border-gray-800 text-[10px] text-gray-500 italic">Make by Ganesh Gadri</div>
+    </div>
+</div>
+
+<div id="dash" class="hidden min-h-screen pb-24">
+    <header class="glass sticky top-0 z-50 p-4 border-b border-gray-800 flex justify-between items-center">
+        <div>
+            <h2 class="text-lg font-bold neon-text">SDN E-MITRA KHEMANA</h2>
+            <p class="text-[10px] text-gray-400">Make by Ganesh Gadri</p>
+        </div>
+        <div class="relative group">
+            <button class="w-10 h-10 rounded-full glass flex items-center justify-center text-sky-400 text-xl font-bold">⋮</button>
+            <div class="absolute right-0 mt-2 w-56 glass rounded-xl hidden group-hover:block overflow-hidden z-[60] border border-sky-500">
+                <button onclick="filterReport('pending')" class="block w-full text-left p-3 hover:bg-red-900/50 text-sm border-b border-gray-800">1. Pending Work</button>
+                <button onclick="filterReport('complete')" class="block w-full text-left p-3 hover:bg-green-900/50 text-sm border-b border-gray-800">2. Complete Work</button>
+                <button onclick="filterReport('bakaya')" class="block w-full text-left p-3 hover:bg-orange-900/50 text-sm border-b border-gray-800">3. Bakaya Payment</button>
+                <button onclick="filterReport('paid')" class="block w-full text-left p-3 hover:bg-emerald-900/50 text-sm">4. Paid History</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="p-4 flex gap-2">
+        <button id="backBtn" onclick="home()" class="glass px-4 py-2 rounded-lg hidden">⬅ Back</button>
+        <input id="searchBar" onkeyup="globalSearch(this.value)" type="text" placeholder="🔍 Search Customer..." class="flex-1 p-2 rounded bg-gray-900 border border-gray-700 text-sm text-white outline-none">
+    </div>
+
+    <div id="view" class="p-4"></div>
+
+    <div class="fixed bottom-0 w-full glass p-4 flex justify-around border-t border-gray-800 z-50">
+        <button onclick="home()" class="text-2xl">🏠</button>
+        <button onclick="addService()" class="text-2xl text-sky-500">➕</button>
+        <button onclick="openRecycle()" class="text-2xl text-orange-500">🗑</button>
+        <button onclick="logout()" class="text-2xl text-red-500">🚪</button>
+    </div>
+</div>
+
+<script>
+let services = JSON.parse(localStorage.services || '["PENSION","PM KISHAN","NFSA","RATION CARD","AADHAR CARD","JAN AADHAR","CAST","MOOL NIVAS","EWS"]');
+let db = JSON.parse(localStorage.db || '{}');
+let bin = JSON.parse(localStorage.bin || '[]');
+
+services.forEach(s => { if(!db[s]) db[s] = []; });
+
+function save() {
+    localStorage.services = JSON.stringify(services);
+    localStorage.db = JSON.stringify(db);
+    localStorage.bin = JSON.stringify(bin);
+}
+
+function login() {
+    if(u_name.value === "1234" && p_word.value === "1234") {
+        localStorage.isLoggedIn = "true";
+        showDash();
+    }
+}
+
+function showDash() {
+    loginView.classList.add('hidden');
+    dash.classList.remove('hidden');
+    home();
+}
+
+if(localStorage.isLoggedIn === "true") showDash();
+function logout() { localStorage.removeItem("isLoggedIn"); location.reload(); }
+
+function home() {
+    document.getElementById('backBtn').classList.add('hidden');
+    let h = `<div class="grid grid-cols-2 gap-4">`;
+    services.forEach(s => {
+        h += `<div class="relative"><div onclick="openService('${s}')" class="glass p-6 rounded-xl text-center border border-gray-800 font-bold text-xs uppercase hover:border-sky-500 transition">${s}</div>
+        <div class="absolute -top-1 -right-1 flex gap-1"><button onclick="renameService('${s}')" class="bg-sky-700 p-1 rounded text-[10px]">✏️</button>
+        <button onclick="deleteService('${s}')" class="bg-red-700 p-1 rounded text-[10px]">❌</button></div></div>`;
+    });
+    document.getElementById('view').innerHTML = h + `</div>`;
+}
+
+function openService(s) {
+    document.getElementById('backBtn').classList.remove('hidden');
+    let h = `<button onclick="addCustomer('${s}')" class="w-full bg-sky-600 p-3 rounded-lg font-bold mb-4">+ NEW CUSTOMER ENTRY</button>`;
+    
+    db[s].forEach((e, i) => {
+        h += `<div id="entry-${s}-${i}" class="glass p-4 rounded-xl mb-3 border-l-4 ${e.work?'border-green-500':'border-red-500'}">
+            <div class="flex justify-between items-start">
+                <div><h3 class="font-bold text-sky-400 uppercase">${e.name}</h3><p class="text-xs text-gray-400">${e.mobile}</p></div>
+                <div class="flex flex-col gap-1">
+                    <button onclick="editCustomer('${s}', ${i})" class="text-[9px] bg-gray-700 px-2 py-1 rounded">CORRECTION</button>
+                    <button onclick="uploadFile('${s}', ${i})" class="text-[9px] bg-sky-800 px-2 py-1 rounded">FILE UPLOAD</button>
+                </div>
+            </div>
+            <p class="text-[11px] my-2 text-gray-300 italic">Disclaimer: ${e.note || 'None'}</p>
+            ${e.fileData ? `<div class="mb-3 p-2 bg-gray-800 rounded flex items-center justify-between border border-sky-900">
+                <span class="text-[10px] text-sky-400 font-bold uppercase">Doc Attached</span>
+                <a href="${e.fileData}" target="_blank" class="text-[10px] bg-green-600 px-2 py-1 rounded font-bold uppercase">View/Print</a>
+            </div>` : ''}
+            <div class="flex gap-2 mt-4">
+                <button onclick="toggle('${s}',${i},'work')" class="text-[10px] p-2 rounded flex-1 font-bold ${e.work?'bg-green-900 text-green-300':'bg-red-900 text-red-300'} uppercase">${e.work?'Done':'Pending'}</button>
+                <button onclick="toggle('${s}',${i},'pay')" class="text-[10px] p-2 rounded flex-1 font-bold ${e.pay?'bg-emerald-900 text-emerald-300':'bg-orange-900 text-orange-300'} uppercase">${e.pay?'Paid':'Bakaya'}</button>
+                <button onclick="delEntry('${s}',${i})" class="p-2 text-red-500">🗑</button>
+            </div>
+        </div>`;
+    });
+    document.getElementById('view').innerHTML = h;
+}
+
+// 4 OPTION FILTER REPORT
+function filterReport(type) {
+    document.getElementById('backBtn').classList.remove('hidden');
+    let title = "";
+    let filteredList = [];
+    
+    Object.keys(db).forEach(s => {
+        db[s].forEach((e, i) => {
+            let entry = { ...e, service: s, index: i };
+            if(type === 'pending' && !e.work) filteredList.push(entry);
+            if(type === 'complete' && e.work) filteredList.push(entry);
+            if(type === 'bakaya' && !e.pay) filteredList.push(entry);
+            if(type === 'paid' && e.pay) filteredList.push(entry);
+        });
+    });
+
+    if(type==='pending') title="Pending Work List";
+    if(type==='complete') title="Completed Work History";
+    if(type==='bakaya') title="Bakaya Payment List";
+    if(type==='paid') title="Paid Payment History";
+
+    let h = `<h2 class="text-sky-400 font-bold mb-4 border-b border-sky-900 pb-2">${title} (${filteredList.length})</h2>`;
+    if(filteredList.length === 0) h += `<p class="text-center text-gray-500 py-10">No records found.</p>`;
+    
+    filteredList.forEach(item => {
+        h += `<div onclick="goToEntry('${item.service}', ${item.index})" class="glass p-3 mb-2 rounded-lg flex justify-between items-center cursor-pointer hover:border-sky-500">
+            <div><span class="font-bold text-sm">${item.name}</span><br><small class="text-gray-500">${item.service}</small></div>
+            <span class="text-[10px] bg-gray-800 px-2 py-1 rounded text-sky-400">Go to Entry</span>
+        </div>`;
+    });
+    document.getElementById('view').innerHTML = h;
+}
+
+function goToEntry(service, index) {
+    openService(service);
+    setTimeout(() => {
+        const el = document.getElementById(`entry-${service}-${index}`);
+        if(el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.style.boxShadow = "0 0 15px #0ea5e9"; }
+    }, 150);
+}
+
+// FILE & CUSTOMER LOGIC
+function uploadFile(s, i) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*,application/pdf';
+    input.onchange = e => {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+        reader.onload = event => { db[s][i].fileData = event.target.result; save(); openService(s); };
+        reader.readAsDataURL(file);
+    };
+    input.click();
+}
+
+function addCustomer(s) {
+    let n = prompt("Customer Name:");
+    let m = prompt("Mobile:");
+    let note = prompt("Disclaimer/Notes:");
+    if(n) { db[s].push({name:n, mobile:m, note:note, work:false, pay:false, fileData:null}); save(); openService(s); }
+}
+
+function editCustomer(s, i) {
+    let e = db[s][i];
+    let n = prompt("Correction Name:", e.name);
+    let m = prompt("Correction Mobile:", e.mobile);
+    let note = prompt("Correction Note:", e.note);
+    if(n) { db[s][i].name = n; db[s][i].mobile = m; db[s][i].note = note; save(); openService(s); }
+}
+
+function toggle(s, i, k) { db[s][i][k] = !db[s][i][k]; save(); openService(s); }
+
+function delEntry(s, i) {
+    if(confirm("Move to Recycle Bin?")) {
+        let e = db[s][i]; e.origin = s; bin.push(e);
+        db[s].splice(i, 1); save(); openService(s);
+    }
+}
+
+// RECYCLE BIN
+function openRecycle() {
+    document.getElementById('backBtn').classList.remove('hidden');
+    let h = `<h2 class="text-orange-400 font-bold mb-4 border-b border-orange-900 pb-2 text-center uppercase tracking-widest">Recycle Bin</h2>`;
+    if(bin.length === 0) h += `<p class="text-center text-gray-500 py-10">Bin is empty</p>`;
+    bin.forEach((e, i) => {
+        h += `<div class="glass p-4 rounded-xl mb-3 border border-gray-700">
+            <p class="font-bold text-sky-400">${e.name} <small class="text-gray-500">(${e.origin})</small></p>
+            <div class="flex gap-2 mt-3">
+                <button onclick="restore(${i})" class="flex-1 bg-green-700 p-2 rounded text-xs font-bold uppercase">Restore</button>
+                <button onclick="perDel(${i})" class="flex-1 bg-red-700 p-2 rounded text-xs font-bold uppercase">Delete Forever</button>
+            </div>
+        </div>`;
+    });
+    document.getElementById('view').innerHTML = h;
+}
+function restore(i) { let e=bin[i]; if(!db[e.origin]) db[e.origin]=[]; db[e.origin].push(e); bin.splice(i,1); save(); openRecycle(); }
+function perDel(i) { if(confirm("Permanently Delete?")) { bin.splice(i,1); save(); openRecycle(); } }
+
+// SEARCH & SERVICE MGMT
+function globalSearch(q) {
+    if(!q) return home();
+    let h = "";
+    Object.keys(db).forEach(s => {
+        db[s].forEach((e, i) => {
+            if((e.name + e.mobile).toLowerCase().includes(q.toLowerCase())) {
+                h += `<div class="glass p-3 mb-2 rounded" onclick="goToEntry('${s}', ${i})">${e.name} <small class="text-sky-400">(${s})</small></div>`;
+            }
+        });
+    });
+    document.getElementById('view').innerHTML = h || "<p class='text-center'>No results found</p>";
+}
+
+function addService() { let n=prompt("New Service Name:"); if(n){ let name=n.toUpperCase(); services.push(name); db[name]=[]; save(); home(); } }
+function renameService(old) { let n=prompt("Rename:", old); if(n){ let newN=n.toUpperCase(); services[services.indexOf(old)]=newN; db[newName]=db[old]; delete db[old]; save(); home(); } }
+function deleteService(s) { if(confirm("Delete Category?")){ services=services.filter(x=>x!==s); delete db[s]; save(); home(); } }
+</script>
+</body>
+</html>
